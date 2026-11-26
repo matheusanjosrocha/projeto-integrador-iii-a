@@ -22,3 +22,25 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Build output
+out/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Security - private keys and keystores
+*.key
+*.jks
+*.p12
+*.pfx
+
+# Windows and macOS
+Thumbs.db
+.DS_Store
