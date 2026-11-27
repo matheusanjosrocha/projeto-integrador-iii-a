@@ -1,0 +1,5 @@
+# id;categoria;nome;documentosExigidos;prazo;modeloDocumento;descricao
+1;Secretaria;Matrícula;Certidão de nascimento, RG e CPF do responsável, comprovante de endereço, histórico anterior;Atendimento na hora;Ficha de matrícula;Procedimento de matrícula escolar
+2;Secretaria;Transferência;Requerimento do responsável, documento com foto;5 dias úteis;Declaração de transferência;Procedimento de transferência escolar
+3;Secretaria;Segunda via de histórico;Requerimento, documento com foto;10 dias úteis;Histórico escolar;Solicitação de segunda via do histórico escolar
+4;Secretaria;Declaração de escolaridade;Requerimento;2 dias úteis;Declaração de escolaridade;Solicitação de declaração de escolaridade
