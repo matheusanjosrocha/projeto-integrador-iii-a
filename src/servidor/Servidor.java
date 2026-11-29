@@ -4,21 +4,28 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
-import java.net.ServerSocket;
+import javax.net.ssl.SSLServerSocketFactory;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 
 public class Servidor {
 
+    private static final String SENHA = System.getenv("SENHA_ACESSO");
+
     public static void main(String[] args) throws IOException {
+
+        if(SENHA == null || SENHA.isBlank()) {
+            System.out.println("Deve ser definido um valor na variável de ambiente SENHA_ACESSO antes de inciar o servidor");
+        }
 
         int porta = 5000;
         var processador = new ProcessadorComandos(
                 new RepositorioServicos(Path.of("dados/servicos.csv")));
 
-        try (ServerSocket servidor = new ServerSocket(porta)) {
-            System.out.println("Servidor aguardando conexões na porta " + porta);
+        try (var servidor = SSLServerSocketFactory.getDefault().createServerSocket(porta)) {
+            System.out.println("Servidor TLS aguardando conexões na porta " + porta);
             while (true) {
                 Socket cliente = servidor.accept();
                 new Thread(() -> atender(cliente, processador)).start();
@@ -34,6 +41,8 @@ public class Servidor {
 
             var saida = new PrintWriter(
                     socket.getOutputStream(), true, StandardCharsets.UTF_8);
+            
+            if (!autenticar(entrada, saida)) return;
 
             String linha;
 
@@ -47,5 +56,22 @@ public class Servidor {
         } catch (IOException e) {
             System.err.println("Erro na comunicação: " + e.getMessage());
         }
+    }
+
+    private static boolean autenticar(BufferedReader entrada, PrintWriter saida) throws IOException {
+        for (int i = 0; i < 3; i++) {
+            String linha = entrada.readLine();
+            if (linha == null) return false;
+
+            String[] partes = linha.trim().split("\\s+", 2);
+            boolean ok = partes[0].equalsIgnoreCase("AUTENTICAR") && partes.length > 1 
+                && MessageDigest.isEqual(partes[1].getBytes(StandardCharsets.UTF_8), 
+                    SENHA.getBytes(StandardCharsets.UTF_8));
+
+                saida.println(ok ? "OK" : "ERRO acesso negado");
+                saida.println("FIM");
+                if (ok) return true;
+        }
+        return false;
     }
 }

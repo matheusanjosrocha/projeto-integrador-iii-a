@@ -37,6 +37,7 @@ As regras de negócio e os dados ficarão no servidor.
 | LISTAR | Listar todos os serviços | LISTAR |
 | BUSCAR | Buscar por palavra-chave | BUSCAR matrícula |
 | DETALHAR | Consultar um serviço pelo ID | DETALHAR 1 |
+| AUTENTICAR | Informar a senha de acesso (obrigatório antes dos demais comandos) | AUTENTICAR senha |
 | AJUDA | Exibir comandos disponíveis | AJUDA |
 | SAIR | Encerrar a conexão | SAIR |
 
@@ -65,6 +66,8 @@ O marcador FIM informa ao cliente que a resposta foi concluída.
 - Não transmitir informações pessoais ou sensíveis.
 
 ## 9. Segurança da informação
+
+Autenticação: logo após conectar, o cliente deve enviar `AUTENTICAR <senha>`. O servidor responde `OK` + `FIM` se a senha estiver correta, ou `ERRO acesso negado` + `FIM` caso contrário. Após 3 tentativas inválidas, o servidor encerra a conexão. A senha é definida na variável de ambiente `SENHA_ACESSO` do servidor e nunca é versionada.
 
 A comunicação inicial por TCP será utilizada exclusivamente para desenvolvimento e testes controlados, sem informações sensíveis.
 
