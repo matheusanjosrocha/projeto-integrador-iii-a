@@ -5,10 +5,14 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import javax.net.ssl.SSLServerSocketFactory;
+import java.net.InetAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+
+
+
 
 public class Servidor {
 
@@ -22,10 +26,11 @@ public class Servidor {
         }
 
         int porta = 5000;
+        InetAddress endereco = InetAddress.getByName("127.0.0.1");
         var processador = new ProcessadorComandos(
                 new RepositorioServicos(Path.of("dados/servicos.csv")));
 
-        try (var servidor = SSLServerSocketFactory.getDefault().createServerSocket(porta)) {
+        try (var servidor = SSLServerSocketFactory.getDefault().createServerSocket(porta, 50, endereco)) {
             System.out.println("Servidor TLS aguardando conexões na porta " + porta);
             while (true) {
                 Socket cliente = servidor.accept();
