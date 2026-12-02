@@ -12,15 +12,13 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 
 
-
-
 public class Servidor {
 
     private static final String SENHA = System.getenv("SENHA_ACESSO");
 
     public static void main(String[] args) throws IOException {
 
-        if(SENHA == null || SENHA.isBlank()) {
+        if (SENHA == null || SENHA.isBlank()) {
             System.err.println("ERRO: variável SENHA_ACESSO não configurada.");
             return;
         }
@@ -47,13 +45,17 @@ public class Servidor {
 
             var saida = new PrintWriter(
                     socket.getOutputStream(), true, StandardCharsets.UTF_8);
-            
+
             if (!autenticar(entrada, saida)) return;
 
             String linha;
 
             while ((linha = entrada.readLine()) != null) {
-                if (linha.trim().equalsIgnoreCase("SAIR")) break;
+                if (linha.trim().equalsIgnoreCase("SAIR")) {
+                    saida.println("OK");
+                    saida.println("FIM");
+                    break;
+                }
 
                 processador.processar(linha).forEach(saida::println);
                 saida.println("FIM");
@@ -70,13 +72,13 @@ public class Servidor {
             if (linha == null) return false;
 
             String[] partes = linha.trim().split("\\s+", 2);
-            boolean ok = partes[0].equalsIgnoreCase("AUTENTICAR") && partes.length > 1 
-                && MessageDigest.isEqual(partes[1].getBytes(StandardCharsets.UTF_8), 
+            boolean ok = partes[0].equalsIgnoreCase("AUTENTICAR") && partes.length > 1
+                    && MessageDigest.isEqual(partes[1].getBytes(StandardCharsets.UTF_8),
                     SENHA.getBytes(StandardCharsets.UTF_8));
 
-                saida.println(ok ? "OK" : "ERRO acesso negado");
-                saida.println("FIM");
-                if (ok) return true;
+            saida.println(ok ? "OK" : "ERRO acesso negado");
+            saida.println("FIM");
+            if (ok) return true;
         }
         return false;
     }
