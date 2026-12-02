@@ -7,6 +7,7 @@ import java.io.PrintWriter;
 import javax.net.ssl.SSLServerSocketFactory;
 import java.net.InetAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -40,6 +41,7 @@ public class Servidor {
     private static void atender(Socket socket, ProcessadorComandos processador) {
 
         try (socket) {
+            socket.setSoTimeout(60000);
             var entrada = new BufferedReader(new InputStreamReader(
                     socket.getInputStream(), StandardCharsets.UTF_8));
 
@@ -60,7 +62,8 @@ public class Servidor {
                 processador.processar(linha).forEach(saida::println);
                 saida.println("FIM");
             }
-
+        } catch (SocketTimeoutException e) {
+            System.err.println("Conexão encerrada por inatividade.");
         } catch (IOException e) {
             System.err.println("Erro na comunicação: " + e.getMessage());
         }
