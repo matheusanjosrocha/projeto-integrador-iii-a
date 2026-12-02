@@ -17,7 +17,8 @@ public class Servidor {
     public static void main(String[] args) throws IOException {
 
         if(SENHA == null || SENHA.isBlank()) {
-            System.out.println("Deve ser definido um valor na variável de ambiente SENHA_ACESSO antes de inciar o servidor");
+            System.err.println("ERRO: variável SENHA_ACESSO não configurada.");
+            return;
         }
 
         int porta = 5000;
