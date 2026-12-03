@@ -11,11 +11,12 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-
+import java.util.concurrent.Semaphore;
 
 public class Servidor {
 
     private static final String SENHA = System.getenv("SENHA_ACESSO");
+    private static final Semaphore LIMITE_CONEXOES = new Semaphore(20);
 
     public static void main(String[] args) throws IOException {
 
@@ -33,7 +34,28 @@ public class Servidor {
             System.out.println("Servidor TLS aguardando conexões na porta " + porta);
             while (true) {
                 Socket cliente = servidor.accept();
-                new Thread(() -> atender(cliente, processador)).start();
+                if (!LIMITE_CONEXOES.tryAcquire()) {
+                    System.err.println("Limite de conexões atingido.");
+                    try {
+                        cliente.close();
+                    } catch (IOException e) {
+                        System.err.println("Erro ao fechar conexão recusada");
+                    }
+                    continue;
+                }
+                try {
+                    new Thread(() -> atender(cliente, processador)).start();
+                } catch (RuntimeException | Error e) {
+                    System.err.println("Erro ao iniciar atendimento do cliente.");
+                    try {
+                        cliente.close();
+                    } catch (IOException ex) {
+                        System.err.println("erro ao fechar conexão.");
+                    } finally {
+                        LIMITE_CONEXOES.release();
+                    }
+                    if (e instanceof Error erro) throw erro;
+                }
             }
         }
     }
@@ -66,6 +88,8 @@ public class Servidor {
             System.err.println("Conexão encerrada por inatividade.");
         } catch (IOException e) {
             System.err.println("Erro na comunicação: " + e.getMessage());
+        } finally {
+            LIMITE_CONEXOES.release();
         }
     }
 
