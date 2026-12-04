@@ -5,30 +5,36 @@
 - Instituição de ensino: PUC Goiás
 - Curso: Análise e Desenvolvimento de Sistemas
 - Disciplina: Projeto Integrador III-A
-- Versão do protocolo: 0.1
-- Status: especificação inicial do MVP
+- Versão do protocolo: 1.0
+- Status: MVP integrado, em validação final
 
 ## 2. Objetivo
 
-Estabelecer um padrão de comunicação entre o cliente e o servidor para permitir o desenvolvimento independente e a integração das aplicações.
+Estabelecer um padrão de comunicação segura entre o cliente e o servidor para permitir a consulta de procedimentos e serviços escolares do Colégio Mater Dei.
 
 ## 3. Tecnologias
 
 - Linguagem: Java 21 LTS
-- Comunicação inicial: Sockets TCP
+- Comunicação: sockets TCP protegidos por TLS
 - Interface: linha de comando
-- Armazenamento: arquivos CSV no servidor
+- Armazenamento: arquivo CSV no servidor
 - Codificação: UTF-8
-- Endereço de teste local: localhost
-- Porta inicial: 5000
+- Endereço local: 127.0.0.1 (localhost)
+- Porta: 5000
+- Versionamento: Git e GitHub
+- Concorrência: Threads e Semaphore
 
 ## 4. Arquitetura
 
-O cliente será responsável por receber comandos do usuário, enviar solicitações pela rede e apresentar as respostas.
+O sistema utiliza uma arquitetura cliente-servidor, com separação de responsabilidades entre seus componentes.
 
-O servidor será responsável por receber, validar e processar os comandos, consultar os dados e retornar as informações correspondentes.
+O cliente é responsável por receber comandos do usuário, enviar solicitações e apresentar as respostas.
 
-As regras de negócio e os dados ficarão no servidor.
+O servidor é responsável por autenticar os clientes, receber, validar e processar os comandos, consultar os dados e retornar as informações correspondentes.
+
+As regras de negócio e os dados permanecem no servidor, sendo os procedimentos escolares armazenados no arquivo `dados/servicos.csv`.
+
+O servidor utiliza threads individuais para atender conexões simultâneas.
 
 ## 5. Comandos disponíveis
 
@@ -37,15 +43,15 @@ As regras de negócio e os dados ficarão no servidor.
 | LISTAR | Listar todos os serviços | LISTAR |
 | BUSCAR | Buscar por palavra-chave | BUSCAR matrícula |
 | DETALHAR | Consultar um serviço pelo ID | DETALHAR 1 |
-| AUTENTICAR | Informar a senha de acesso (obrigatório antes dos demais comandos) | AUTENTICAR senha |
+| AUTENTICAR | Informar a senha de acesso antes dos demais comandos | AUTENTICAR senha |
 | AJUDA | Exibir comandos disponíveis | AJUDA |
 | SAIR | Encerrar a conexão | SAIR |
 
 ## 6. Formato das solicitações
 
-Cada solicitação será enviada como uma linha de texto, contendo o comando e, quando necessário, seu argumento.
+Cada solicitação é enviada como uma linha de texto, contendo o comando e, quando necessário, seu argumento.
 
-O cliente deverá aguardar o término da resposta antes de enviar uma nova solicitação.
+O cliente aguarda o término da resposta antes de enviar uma nova solicitação.
 
 ## 7. Formato das respostas
 
@@ -55,6 +61,8 @@ O cliente deverá aguardar o término da resposta antes de enviar uma nova solic
 
 O marcador FIM informa ao cliente que a resposta foi concluída.
 
+Quando uma pesquisa não encontra resultados, o servidor retorna OK e FIM, sem registros intermediários.
+
 ## 8. Regras de comunicação
 
 - Utilizar UTF-8 para preservar caracteres especiais e acentos.
@@ -62,20 +70,65 @@ O marcador FIM informa ao cliente que a resposta foi concluída.
 - Tratar argumentos inválidos.
 - Tratar comandos desconhecidos.
 - Tratar falhas de conexão.
-- Para SAIR, o servidor deverá enviar a confirmação de encerramento e o marcador FIM antes de fechar a conexão.
-- Não transmitir informações pessoais ou sensíveis.
+- Exigir autenticação antes das consultas.
+- Para SAIR, enviar OK e FIM antes de fechar a conexão.
+- Não disponibilizar dados pessoais de alunos ou responsáveis por meio das consultas.
 
 ## 9. Segurança da informação
 
-Autenticação: logo após conectar, o cliente deve enviar `AUTENTICAR <senha>`. O servidor responde `OK` + `FIM` se a senha estiver correta, ou `ERRO acesso negado` + `FIM` caso contrário. Após 3 tentativas inválidas, o servidor encerra a conexão. A senha é definida na variável de ambiente `SENHA_ACESSO` do servidor e nunca é versionada.
+### 9.1. Comunicação protegida
 
-A comunicação inicial por TCP será utilizada exclusivamente para desenvolvimento e testes controlados, sem informações sensíveis.
+A comunicação entre cliente e servidor utiliza TLS sobre TCP, proporcionando confidencialidade e integridade dos dados em trânsito.
 
-A versão final deverá possuir um mecanismo de proteção da comunicação entre cliente e servidor, utilizando recursos de segurança existentes.
+Foi utilizado um certificado digital autoassinado com chave RSA de 2048 bits, destinado ao ambiente acadêmico local.
 
-A implementação de TLS e os requisitos de autenticação deverão ser definidos em conjunto, considerando as orientações da Aula 03.
+O servidor utiliza um keystore e o cliente utiliza um truststore, ambos no formato PKCS12.
 
-Senhas, credenciais e chaves privadas não deverão ser versionadas no GitHub.
+### 9.2. Autenticação
+
+Logo após conectar, o cliente envia `AUTENTICAR <senha>` pelo canal TLS.
+
+O servidor responde OK e FIM quando a senha está correta, ou ERRO acesso negado e FIM quando está incorreta.
+
+Após três tentativas inválidas na mesma conexão, o servidor encerra a sessão.
+
+A senha é configurada por meio da variável de ambiente `SENHA_ACESSO`, sem necessidade de incluí-la no código-fonte.
+
+O servidor impede sua inicialização quando a variável está ausente, vazia ou contém apenas espaços.
+
+A comparação das credenciais utiliza `MessageDigest.isEqual`, reduzindo a exposição a diferenças de tempo durante a comparação dos bytes. Esse mecanismo não realiza o hash da senha.
+
+### 9.3. Restrição de acesso à rede
+
+O servidor está vinculado ao endereço 127.0.0.1, restringindo as conexões diretas ao ambiente local.
+
+### 9.4. Timeout de leitura
+
+Foi configurado um timeout de leitura de 60 segundos por conexão.
+
+Quando o tempo de espera pela leitura é excedido, a conexão é encerrada e os recursos correspondentes são liberados.
+
+### 9.5. Limite de conexões simultâneas
+
+O servidor utiliza Semaphore para limitar o atendimento a 20 conexões simultâneas.
+
+Conexões excedentes são recusadas, reduzindo o risco de consumo excessivo de recursos computacionais.
+
+As permissões são liberadas após o encerramento do atendimento.
+
+### 9.6. Proteção de credenciais
+
+Os arquivos PKCS12, as chaves privadas e os arquivos de ambiente são contemplados pelas regras de exclusão do `.gitignore`.
+
+Senhas, credenciais e chaves privadas não devem ser versionadas no GitHub.
+
+### 9.7. Limitações da implementação
+
+O sistema foi desenvolvido como um MVP acadêmico para execução e demonstração em ambiente local.
+
+A autenticação utiliza uma senha compartilhada, com limite de tentativas por conexão, sem gerenciamento individual de usuários.
+
+As medidas implementadas reduzem riscos, mas não representam uma proteção completa contra todos os tipos de ataques.
 
 ## 10. Responsabilidades
 
@@ -106,13 +159,19 @@ Responsável: Antônio.
 - Branch principal: main
 - Branch do servidor: feature/servidor
 - Branch do cliente: feature/cliente
+- Branch de integração: integration/mvp
+- Branch de segurança: feature/seguranca-servidor
 - Utilizar commits pequenos e descritivos.
 - Integrar alterações por Pull Requests.
 - Revisar e testar antes de realizar o Merge.
-- Alterações neste protocolo deverão ser acordadas entre os desenvolvedores.
+- Preservar o histórico das contribuições.
+- Acordar alterações no protocolo entre os desenvolvedores.
+
+A integração da versão funcional foi realizada por meio do Pull Request #2 na branch main.
 
 ## 12. Referências
 
 - Projeto Integrador III-A — Aula 01: Apresentação do Projeto.
 - Projeto Integrador III-A — Aula 02: Implementação inicial em Java.
+- Projeto Integrador III-A — Aula 03: Segurança da Informação.
 - Proposta do Projeto Integrador Extensionista — PUC Goiás.
