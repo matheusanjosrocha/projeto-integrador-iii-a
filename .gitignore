@@ -1,5 +1,6 @@
 # Compiled class file
 *.class
+certs/
 
 # Log file
 *.log
@@ -29,6 +30,7 @@ replay_pid*
 
 # Build output
 out/
+/anotacoes.md
 
 # Environment variables
 .env
