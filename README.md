@@ -219,3 +219,5 @@ O TLS protege os dados em trânsito, não o conteúdo do arquivo CSV armazenado 
 As senhas digitadas no PowerShell são ocultadas durante a entrada, mas permanecem disponíveis em memória durante a execução.
 
 O sistema não deve ser considerado uma aplicação pronta para produção.
+
+No Windows PowerShell, recomenda-se executar `chcp 65001` antes de iniciar o cliente para permitir pesquisas com caracteres acentuados. Dependendo da configuração do terminal, alguns acentos poderão ser exibidos incorretamente, sem comprometer os resultados das consultas nos testes realizados.
